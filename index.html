@@ -75,6 +75,7 @@ button:disabled{opacity:.45}
 #findRow[hidden],#findTip[hidden],#keyBox[hidden],#autoFind[hidden],#keyBtn[hidden]{display:none}
 #keyBox{display:grid;gap:8px;margin-top:8px;background:var(--card);padding:10px;border-radius:10px}
 #cands button{text-align:left;min-height:48px}
+#sharp{display:block;width:100%;text-align:center;font-size:18px;min-height:56px;line-height:56px;padding:0 12px;border-radius:12px;background:#0a8f3c;color:#fff;font-weight:700;text-decoration:none}
 .jobbar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;margin-top:10px}
 .jobbar input{width:100%;font-weight:700}
 .qhead{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}.qhead h2{margin:0;flex:1}.qhead input{width:72px}
@@ -388,7 +389,9 @@ $('secs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  else if(b.dataset.chip){S.secs[+b.dataset.chip].pitch=+b.dataset.v;update()}});
 $('secs').addEventListener('change',e=>{if(e.target.dataset.shape!==undefined){S.secs[+e.target.dataset.shape].shape=e.target.value;update();return}const i=e.target.dataset.pitch;if(i!==undefined){const v=parseFloat(e.target.value);if(v>=0&&v<80){S.secs[+i].pitch=v;update()}}});
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- if(!jobId||S.photo||S.src==='sample'){newJob(true)}
+ const fromAerial=!!S.aerial&&!!jobId,keepName=$('jobName').value;
+ if(!fromAerial&&(!jobId||S.photo||S.src==='sample')){newJob(true)}
+ if(fromAerial){try{AS&&S.photo&&AS.delete&&AS.delete(S.photo)}catch{}S.photo=null;S.aerial=false;$('jobName').value=keepName;$('cands').innerHTML=''}
  const url=URL.createObjectURL(f);S.src=null;S.mpp=null;S.secs=[];S.marks=[];S.sp=[];hist.length=0;loadSrc(url,()=>setMode('scale'));
  if(AS){setSave('Uploading photo…');try{const b=await shrink(f);const r=await AS.upload(b);S.photo=r.id;setSave('');queueSave()}catch(err){setSave('Photo not saved: '+(err&&err.message||'upload failed'))}}
  else setSave("This photo can't be saved here");
@@ -405,7 +408,7 @@ $('copy').onclick=async()=>{const Q=S.Q||[];if(!Q.length){toast('Nothing to quot
 let DB=null,AS=null,UID=null,jobId=null,saveT=null,saving=false,again=false,jobRows=[],delArm=null;
 const setSave=t=>{$('saveState').textContent=t};
 const jobsCol=()=>DB.collection('data/users/'+UID);
-const payload=()=>({name:$('jobName').value.trim(),updated:Date.now(),photo:S.photo||null,sample:S.src==='sample',mpp:S.mpp,secs:S.secs,act:S.act,marks:S.marks,codes:S.codes,ovr:S.ovr,waste:S.waste,areas:S.areas,mt:S.mt,area:S.T?.tt||0,total:(S.Q||[]).reduce((a,x)=>a+x.tot,0)});
+const payload=()=>({name:$('jobName').value.trim(),updated:Date.now(),photo:S.photo||null,sample:S.src==='sample',mpp:S.mpp,secs:S.secs,act:S.act,marks:S.marks,codes:S.codes,ovr:S.ovr,waste:S.waste,areas:S.areas,mt:S.mt,aerial:!!S.aerial,area:S.T?.tt||0,total:(S.Q||[]).reduce((a,x)=>a+x.tot,0)});
 function queueSave(){if(!DB||!UID||!jobId)return;clearTimeout(saveT);saveT=setTimeout(doSave,1200)}
 async function doSave(){if(saving){again=true;return}const p=payload();if(!p.name&&!p.photo&&!p.secs.length)return;saving=true;setSave('Saving…');
  try{await jobsCol().doc(jobId).set(p);setSave(IN_CLAUDE?'Saved':'Saved on this phone')}catch(e){setSave(e&&e.code==='quota_exceeded'?'Storage full: delete old jobs':'Not saved, will retry');if(!e||e.code!=='quota_exceeded'&&e.code!=='invalid_argument')setTimeout(queueSave,4000)}
@@ -413,7 +416,7 @@ async function doSave(){if(saving){again=true;return}const p=payload();if(!p.nam
 function newJob(keepPhoto){if(saveT){clearTimeout(saveT);doSave()}jobId='j'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  S={...blank(),mt:S.mt,codes:S.codes};$('jobName').value='';hist.length=0;if(!keepPhoto){img=new Image();fit();setMode('scale')}setSave(DB&&UID?'New job':'Saving isn\'t available here');snap()}
 function openJob(id){const r=jobRows.find(x=>x.id===id);if(!r)return;const d=r.data;if(saveT){clearTimeout(saveT);doSave()}
- jobId=id;S={...blank(),...JSON.parse(JSON.stringify({mpp:d.mpp??null,secs:d.secs||[],act:d.act||0,marks:d.marks||[],codes:d.codes||{},ovr:d.ovr||{},waste:d.waste??10,areas:d.areas||[],mt:d.mt||'gutter'})),photo:d.photo||null,src:d.sample?'sample':null,mode:'draw'};
+ jobId=id;S={...blank(),...JSON.parse(JSON.stringify({mpp:d.mpp??null,secs:d.secs||[],act:d.act||0,marks:d.marks||[],codes:d.codes||{},ovr:d.ovr||{},waste:d.waste??10,areas:d.areas||[],mt:d.mt||'gutter',aerial:!!d.aerial})),photo:d.photo||null,src:d.sample?'sample':null,mode:'draw'};
  $('jobName').value=d.name||'';$('waste').value=S.waste;hist.length=0;closeJobs();setSave('Opened');
  photoSrc(d).then(src=>{if(src)loadSrc(src,()=>setMode(S.mpp?'draw':'scale'));else{img=new Image();setMode('scale')}})}
 async function photoSrc(d){if(d.sample||d.src==='sample')return SAMPLE;if(!d.photo)return null;if(IN_CLAUDE)return '/_blob/'+d.photo;try{const b=await op('photos','readonly',s=>s.get(d.photo));return b?URL.createObjectURL(b):null}catch{return null}}
@@ -451,7 +454,9 @@ $('autoFind').onclick=async()=>{const q=$('jobName').value.trim(),key=getKey();i
  let C=[];try{C=await esriFind(q,key)}catch(e){if(key){try{C=await esriFind(q,'')}catch{}}}
  if(!C.length){try{C=await osmFind(/\bWA\b|Western Australia/i.test(q)?q:q+' WA')}catch{}}
  if(!C.length){c.innerHTML='<span class="note">Couldn\'t find that address. Check the spelling and suburb, or use Find on Google Maps.</span>';return}
- const go=x=>{c.innerHTML=x.rough?'<span class="note">Only found the street, not the house. The red circle is roughly there. Drag the photo to find the house.</span>':'';loadAerial(x.lat,x.lon,x.address)};
+ const go=x=>{c.innerHTML='';loadAerial(x.lat,x.lon,x.address).then(ok=>{if(!ok)return;S.aerial=true;queueSave();
+  const g='https://www.google.com/maps/@?api=1&map_action=map&basemap=satellite&zoom=20&center='+x.lat.toFixed(6)+','+x.lon.toFixed(6);
+  c.innerHTML=(x.rough?'<span class="note">Only found the street, not the house. The red circle is roughly there.</span>':'')+`<a id="sharp" href="${g}" target="_blank" rel="noopener">🔍 Too blurry? Get a sharp photo</a><span class="note">Opens Google Maps satellite at this address. Screenshot the roof, come back here, press 📷 Load photo. It stays on this job.</span>`})};
  if(C.length===1||C[0].score>=98&&C[0].score-(C[1]?.score||0)>=3){go(C[0]);return}
  c.innerHTML='<span class="note">Which one?</span>'+C.map((x,i)=>`<button data-i="${i}">${esc(x.address)}</button>`).join('');
  c.onclick=e=>{const b=e.target.closest('button');if(!b)return;go(C[+b.dataset.i])}};
@@ -473,7 +478,7 @@ async function loadAerial(lat,lon,label){const key=getKey();setSave('Loading aer
   const keepName=$('jobName').value;newJob(true);$('jobName').value=keepName||label;
   S.mpp=got.mpp;hist.length=0;loadSrc(URL.createObjectURL(blob),()=>{setMode('draw');zoomAt(...ctr(),1.8);toast('Aerial loaded and scaled. Trace the roof.')});
   if(AS){try{const r=await AS.upload(blob);S.photo=r.id;queueSave()}catch{setSave('Photo not saved')}}
-  setSave(`Aerial loaded (${Math.round(got.mpp*1000)} mm a pixel)`);
+  setSave(`Aerial loaded (${Math.round(got.mpp*1000)} mm a pixel)`);return true;
  }catch(err){setSave('');toast((err.message||'Aerial failed')+'. Use Find on Google Maps instead.')}}
 $('jobName').addEventListener('input',()=>{if(!jobId&&S.src!=='sample'&&DB&&UID){jobId='j'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}queueSave();snap()});
 // outside Claude: keep jobs and photos on this device (IndexedDB)
