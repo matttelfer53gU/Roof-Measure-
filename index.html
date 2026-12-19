@@ -95,7 +95,7 @@ button:disabled{opacity:.45}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 #site{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
-#site[hidden],#pm[hidden],#walkBox[hidden],#rectBox[hidden]{display:none}
+#site .roofOnly[hidden],#gutTip[hidden],#dpBox[hidden],#site[hidden],#pm[hidden],#walkBox[hidden],#rectBox[hidden]{display:none}
 #site .sheet{gap:12px}
 .sgrp{display:grid;gap:6px}.sgrp>label,.sgrp>b{font-size:15px;font-weight:800}
 .seg2{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg2 button{border:0;border-radius:0;min-height:50px;justify-content:center;font-size:16px}
@@ -154,15 +154,17 @@ button:disabled{opacity:.45}
 <div id="site" hidden role="dialog" aria-modal="true" aria-labelledby="siteH"><div class="sheet">
 <div class="sheethead"><h2 id="siteH">Measure on site</h2><button id="siteClose">Close</button></div>
 <p class="note" style="margin:0">Measure the outside walls with a tape or laser, type them in, and the roof, gutters and downpipes work themselves out. Metres (12.4) or mm (12400) both work.</p>
+<div class="seg2" role="group" aria-label="Job type"><button id="jRoof" class="on">Whole roof</button><button id="jGut">Gutters & downpipes</button></div>
 <div class="seg2" role="group" aria-label="House shape"><button id="sRect" class="on">▭ Rectangle</button><button id="sWalk">⌐ Walk round</button></div>
 <div id="rectBox" class="sgrp"><b>Outside wall lengths</b><div class="lw"><input id="sL" inputmode="decimal" placeholder="Length" aria-label="Length"><b>×</b><input id="sW" inputmode="decimal" placeholder="Width" aria-label="Width"></div></div>
 <div id="walkBox" class="sgrp" hidden><b>Walk round with the house on your right</b><p class="note" style="margin:0">Outside corners are Right. Inside corners of an L are Left. Leave the last two walls blank and they're worked out for you.</p><div id="walls" class="sgrp"></div><button id="addWall">+ Another wall</button></div>
-<canvas id="sitePrev" aria-label="Plan preview"></canvas><div id="siteMsg"></div>
+<p id="gutTip" class="note" style="margin:0" hidden><b>Tap an edge</b> on the plan to turn its gutter off (gable ends, walls with no gutter). Blue = gutter, purple dashed = none.</p><canvas id="sitePrev" aria-label="Plan preview"></canvas><div id="siteMsg"></div>
+<div id="dpBox" class="sgrp" hidden><b>Downpipes</b><div class="lw"><button id="dpMinus" aria-label="One less downpipe" style="min-height:56px;font-size:26px;justify-content:center">−</button><b id="dpN" style="text-align:center;font-size:30px">–</b><button id="dpPlus" aria-label="One more downpipe" style="min-height:56px;font-size:26px;justify-content:center">+</button></div><p class="note" style="margin:0" id="dpNote"></p></div>
 <div class="sgrp"><label for="sE">Eaves overhang (mm, wall to gutter face)</label><div class="srow"><input id="sE" inputmode="numeric" value="450"><span class="chips" id="sEc"><button data-v="300">300</button><button data-v="450">450</button><button data-v="600">600</button></span></div></div>
-<div class="sgrp"><b>Roof shape</b><div class="seg3" id="sShape"><button data-v="hip" class="on">Hip</button><button data-v="gable">Gable</button><button data-v="skillion">Skillion</button></div></div>
-<div class="sgrp"><label for="sP">Pitch °</label><div class="srow"><input id="sP" inputmode="decimal" value="22.5"><button id="pmBtn" class="pri">📐 Measure</button></div><span class="chips" id="sPc"><button data-v="15">15°</button><button data-v="20">20°</button><button data-v="22.5">22.5°</button><button data-v="25">25°</button><button data-v="30">30°</button></span>
+<div class="sgrp roofOnly"><b>Roof shape</b><div class="seg3" id="sShape"><button data-v="hip" class="on">Hip</button><button data-v="gable">Gable</button><button data-v="skillion">Skillion</button></div></div>
+<div class="sgrp roofOnly"><label for="sP">Pitch °</label><div class="srow"><input id="sP" inputmode="decimal" value="22.5"><button id="pmBtn" class="pri">📐 Measure</button></div><span class="chips" id="sPc"><button data-v="15">15°</button><button data-v="20">20°</button><button data-v="22.5">22.5°</button><button data-v="25">25°</button><button data-v="30">30°</button></span>
 <div id="pm" hidden><div id="pmDeg">–</div><div class="note">Line the phone's long edge up with the slope: lay it on the roof running up the slope, or hold it edge-on against the barge or a rafter. Keep it still.</div><div class="seg2"><button id="pmHold">Hold</button><button id="pmUse" class="pri">Use this</button></div></div></div>
-<div class="sgrp"><b>Extra roofs (patio, alfresco, carport)</b><div id="xrs" class="sgrp"></div><button id="addXr">+ Extra roof</button></div>
+<div class="sgrp roofOnly"><b>Extra roofs (patio, alfresco, carport)</b><div id="xrs" class="sgrp"></div><button id="addXr">+ Extra roof</button></div>
 <button id="siteGo" class="pri">Build roof and quote</button>
 </div></div>
 <nav id="dock">
@@ -530,7 +532,7 @@ function start(d){
  if(d&&(d.src==='sample'||d.photo)){jobId=d.jobId||null;S={...blank(),...d,mode:'draw',sp:[]};$('jobName').value=d.name||'';$('waste').value=S.waste;photoSrc(d).then(s=>s&&loadSrc(s));if(d.src==='sample'&&!jobId)setSave('Sample job, not saved')}
  else $('sample').click()}
 // ---------- measure on site: wall lengths in, roof outline out
-const SITE0=()=>({mode:'rect',L:'',W:'',walls:[['','R'],['','R'],['','R'],['','R']],e:450,shape:'hip',pitch:22.5,xr:[]});
+const SITE0=()=>({mode:'rect',L:'',W:'',walls:[['','R'],['','R'],['','R'],['','R']],e:450,shape:'hip',pitch:22.5,xr:[],job:'roof',off:[],dp:null});
 let ST=SITE0();
 const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.]/g,''));return n>0?(n>100?n/1000:n):null};
 function wallPoly(){
@@ -554,7 +556,7 @@ function offsetPoly(P,e){const n=P.length;let sa=0;for(let i=0;i<n;i++){const[a,
  return L.map((b,i)=>{const a=L[(i+n-1)%n],den=a.u[0]*b.u[1]-a.u[1]*b.u[0];if(Math.abs(den)<1e-9)return b.p;const t=((b.p[0]-a.p[0])*b.u[1]-(b.p[1]-a.p[1])*b.u[0])/den;return[a.p[0]+a.u[0]*t,a.p[1]+a.u[1]*t]})}
 function siteGeom(){const r=wallPoly();if(r.err)return r;const e=Math.max(0,parseFloat(ST.e)||0)/1000;
  const E=offsetPoly(r.P,e);const X=[];let x0=Math.max(...E.map(p=>p[0]))+2,y=Math.min(...E.map(p=>p[1]));
- for(const x of ST.xr){const L=num(x.L),W=num(x.W);if(!L||!W)continue;X.push({name:x.name||'Extra roof',pitch:parseFloat(x.p)||5,P:[[x0,y],[x0+L,y],[x0+L,y+W],[x0,y+W]]});y+=W+1.5}
+ for(const x of (ST.job==='gutter'?[]:ST.xr)){const L=num(x.L),W=num(x.W);if(!L||!W)continue;X.push({name:x.name||'Extra roof',pitch:parseFloat(x.p)||5,P:[[x0,y],[x0+L,y],[x0+L,y+W],[x0,y+W]]});y+=W+1.5}
  return{...r,E,X,e}}
 function drawPlan(g,G,ppm,ox,oy,W,H,labels){
  const T=p=>[ox+p[0]*ppm,oy+p[1]*ppm];g.fillStyle='#fff';g.fillRect(0,0,W,H);
@@ -564,10 +566,25 @@ function drawPlan(g,G,ppm,ox,oy,W,H,labels){
  if(labels){g.font=`700 ${Math.max(11,Math.round(ppm*0.45))}px system-ui,sans-serif`;g.fillStyle='#33414d';g.textAlign='center';g.textBaseline='middle';
   G.P.forEach((p,i)=>{const q=G.P[(i+1)%G.P.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l*ppm<40)return;const m=T([(p[0]+q[0])/2,(p[1]+q[1])/2]);g.fillText((l*1000).toLocaleString('en-AU',{maximumFractionDigits:0}),m[0],m[1])})}}
 function bbox(G){const A=[...G.E,...G.X.flatMap(x=>x.P)];return[Math.min(...A.map(p=>p[0])),Math.min(...A.map(p=>p[1])),Math.max(...A.map(p=>p[0])),Math.max(...A.map(p=>p[1]))]}
+
+// gutter-only helpers: which eave edges carry gutter, joined into runs
+let PV=null;
+const gOn=(G,i)=>!(ST.off||[]).includes(i);
+function gutRuns(G){const E=G.E,n=E.length,on=[...Array(n).keys()].map(i=>gOn(G,i));if(!on.some(Boolean))return[];
+ if(on.every(Boolean))return[[...E,E[0]]];
+ const R=[];let st=on.findIndex((v,i)=>v&&!on[(i+n-1)%n]);for(let k=0;k<n;k++){const i=(st+k)%n;if(!on[i])continue;const prev=(i+n-1)%n;if(!on[prev]||!R.length)R.push([E[i]]);R[R.length-1].push(E[(i+1)%n])}return R}
+const runLen=r=>r.reduce((a,p,i)=>i?a+dist(r[i-1],p):0,0);
+const dpAuto=L=>L>0?Math.max(2,Math.ceil(L/12)):0;
+function dpSpots(R,N){const tot=R.reduce((a,r)=>a+runLen(r),0),out=[];if(!N||!tot)return out;
+ for(let k=0;k<N;k++){let t=(N===1?0.5:k/(N-1))*tot;for(const r of R){const L=runLen(r);if(t<=L+1e-9){for(let i=1;i<r.length;i++){const l=dist(r[i-1],r[i]);if(t<=l+1e-9){const u=l?t/l:0;out.push([r[i-1][0]+(r[i][0]-r[i-1][0])*u,r[i-1][1]+(r[i][1]-r[i-1][1])*u]);break}t-=l}break}t-=L}}return out}
 function preview(){const c=$('sitePrev'),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);
  const G=siteGeom(),m=$('siteMsg');g.fillStyle='#fff';g.fillRect(0,0,r.width,r.height);
  if(G.err){m.textContent=G.err;m.className='bad';$('siteGo').disabled=true;return}
- const[x0,y0,x1,y1]=bbox(G),ppm=Math.min((r.width-20)/(x1-x0),(r.height-20)/(y1-y0));drawPlan(g,G,ppm,10-x0*ppm+((r.width-20)-(x1-x0)*ppm)/2,10-y0*ppm+((r.height-20)-(y1-y0)*ppm)/2,r.width,r.height,false);
+ const[x0,y0,x1,y1]=bbox(G),ppm=Math.min((r.width-20)/(x1-x0),(r.height-20)/(y1-y0));const pox=10-x0*ppm+((r.width-20)-(x1-x0)*ppm)/2,poy=10-y0*ppm+((r.height-20)-(y1-y0)*ppm)/2;drawPlan(g,G,ppm,pox,poy,r.width,r.height,false);PV={ox:pox,oy:poy,ppm,E:G.E};
+ if(ST.job==='gutter'){const T=p=>[pox+p[0]*ppm,poy+p[1]*ppm];G.E.forEach((a,i)=>{const b=G.E[(i+1)%G.E.length],A=T(a),B=T(b),on=gOn(G,i);g.setLineDash(on?[]:[7,6]);g.lineCap='round';g.lineWidth=on?7:4;g.strokeStyle=on?'#3fa9f5':'#b388ff';g.beginPath();g.moveTo(...A);g.lineTo(...B);g.stroke();g.setLineDash([]);if(on){const l=dist(a,b);if(l*ppm>34){g.font='700 12px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,t=fmt(l,1);const w=g.measureText(t).width+8;g.fillStyle='#fff';g.fillRect(mx-w/2,my-9,w,18);g.fillStyle='#055';g.fillText(t,mx,my+1)}}});
+  const R=gutRuns(G),gl=R.reduce((a,r)=>a+runLen(r),0),N=ST.dp??dpAuto(gl);g.fillStyle='#ff7a00';g.strokeStyle='#101418';g.lineWidth=2;dpSpots(R,N).forEach(p=>{const q=T(p);g.beginPath();g.arc(q[0],q[1],7,0,7);g.fill();g.stroke()});
+  $('dpN').textContent=N;$('dpNote').textContent=ST.dp==null?'Auto: 1 per 12 m of gutter, minimum 2. Tap − or + to set the real count.':'Set by you. ';
+  let t2=`Gutter ${fmt(gl)} lm · ${N} downpipe${N===1?'':'s'}`;if(G.auto)t2+=` · last walls ${mm(G.auto[0])} and ${mm(G.auto[1])}`;if(G.gap>0.3){t2=`Walls miss by ${mm(G.gap)}. Check a length or a turn. `+t2;m.className='bad'}else m.className='';m.textContent=t2;$('siteGo').disabled=!gl;return}
  const pa=area(G.E),pi=+ST.pitch||0,ta=pa/Math.cos(pi*Math.PI/180);let per=0;for(let i=0;i<G.E.length;i++)per+=dist(G.E[i],G.E[(i+1)%G.E.length]);
  let t=`Roof ${fmt(ta)} m² at ${pi}° · ${fmt(pa)} m² plan · eaves ${fmt(per)} m`;
  if(G.auto)t+=` · last walls ${mm(G.auto[0])} and ${mm(G.auto[1])}`;
@@ -575,11 +592,17 @@ function preview(){const c=$('sitePrev'),r=c.getBoundingClientRect(),d=devicePix
  m.textContent=t;$('siteGo').disabled=false}
 function wallsUI(){$('walls').innerHTML=ST.walls.map((w,i)=>`<div class="wall"><span>${i+1}</span><input data-w="${i}" inputmode="decimal" value="${esc(w[0])}" placeholder="${i>=ST.walls.length-2?'auto':'length'}" aria-label="Wall ${i+1} length"><div class="turn" aria-label="Turn after wall ${i+1}">${i<ST.walls.length-1?`<button data-t="${i}" data-v="R" class="${w[1]==='R'?'on':''}">Right ↱</button><button data-t="${i}" data-v="L" class="${w[1]==='L'?'on':''}">Left ↰</button>`:'<button disabled>back to start</button><button data-rm="1" aria-label="Remove last wall">✕</button>'}</div></div>`).join('')}
 function xrUI(){$('xrs').innerHTML=ST.xr.map((x,i)=>`<div class="xr"><input data-x="${i}" data-k="L" inputmode="decimal" value="${esc(x.L)}" placeholder="Length" aria-label="Extra roof ${i+1} length"><input data-x="${i}" data-k="W" inputmode="decimal" value="${esc(x.W)}" placeholder="Width" aria-label="Extra roof ${i+1} width"><input data-x="${i}" data-k="p" inputmode="decimal" value="${esc(x.p)}" aria-label="Extra roof ${i+1} pitch degrees"><button data-xd="${i}" aria-label="Remove extra roof ${i+1}">✕</button></div>`).join('')+(ST.xr.length?'<p class="note" style="margin:0">Length × width × pitch °. Drawn as a skillion.</p>':'')}
-function siteUI(){$('sRect').classList.toggle('on',ST.mode==='rect');$('sWalk').classList.toggle('on',ST.mode==='walk');$('rectBox').hidden=ST.mode!=='rect';$('walkBox').hidden=ST.mode!=='walk';
+function siteUI(){$('jRoof').classList.toggle('on',ST.job!=='gutter');$('jGut').classList.toggle('on',ST.job==='gutter');document.querySelectorAll('#site .roofOnly').forEach(e=>e.hidden=ST.job==='gutter');$('gutTip').hidden=$('dpBox').hidden=ST.job!=='gutter';$('siteGo').textContent=ST.job==='gutter'?'Build gutter quote':'Build roof and quote';$('sRect').classList.toggle('on',ST.mode==='rect');$('sWalk').classList.toggle('on',ST.mode==='walk');$('rectBox').hidden=ST.mode!=='rect';$('walkBox').hidden=ST.mode!=='walk';
  $('sL').value=ST.L;$('sW').value=ST.W;$('sE').value=ST.e;$('sP').value=ST.pitch;document.querySelectorAll('#sShape button').forEach(b=>b.classList.toggle('on',b.dataset.v===ST.shape));wallsUI();xrUI();preview()}
 function openSite(){ST=S.site?JSON.parse(JSON.stringify(S.site)):SITE0();$('site').hidden=false;siteUI();(ST.mode==='rect'?$('sL'):$('siteClose')).focus()}
 function closeSite(){pmStop();$('site').hidden=true;$('siteBtn').focus()}
-$('siteBtn').onclick=openSite;$('siteClose').onclick=closeSite;$('site').addEventListener('click',e=>{if(e.target.id==='site')closeSite()});
+$('siteBtn').onclick=openSite;
+$('jRoof').onclick=()=>{ST.job='roof';siteUI()};$('jGut').onclick=()=>{ST.job='gutter';ST.off=ST.off||[];siteUI()};
+$('dpMinus').onclick=()=>{const G=siteGeom();if(G.err)return;const R=gutRuns(G),N=ST.dp??dpAuto(R.reduce((a,r)=>a+runLen(r),0));ST.dp=Math.max(0,N-1);preview()};
+$('dpPlus').onclick=()=>{const G=siteGeom();if(G.err)return;const R=gutRuns(G),N=ST.dp??dpAuto(R.reduce((a,r)=>a+runLen(r),0));ST.dp=N+1;preview()};
+$('sitePrev').addEventListener('click',e=>{if(ST.job!=='gutter'||!PV)return;const r=$('sitePrev').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let bi=-1,bd=26;
+ PV.E.forEach((a,i)=>{const b=PV.E[(i+1)%PV.E.length],A=[PV.ox+a[0]*PV.ppm,PV.oy+a[1]*PV.ppm],B=[PV.ox+b[0]*PV.ppm,PV.oy+b[1]*PV.ppm],vx=B[0]-A[0],vy=B[1]-A[1],L=vx*vx+vy*vy;let u=L?((x-A[0])*vx+(y-A[1])*vy)/L:0;u=Math.max(0,Math.min(1,u));const d=Math.hypot(A[0]+u*vx-x,A[1]+u*vy-y);if(d<bd){bd=d;bi=i}});
+ if(bi<0)return;ST.off=ST.off||[];ST.off=ST.off.includes(bi)?ST.off.filter(i=>i!==bi):[...ST.off,bi];preview()});$('siteClose').onclick=closeSite;$('site').addEventListener('click',e=>{if(e.target.id==='site')closeSite()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('site').hidden)closeSite()});
 $('sRect').onclick=()=>{ST.mode='rect';siteUI()};$('sWalk').onclick=()=>{ST.mode='walk';if(num(ST.L)&&num(ST.W)&&!ST.walls.some(w=>num(w[0]))){ST.walls[0][0]=ST.L;ST.walls[1][0]=ST.W}siteUI()};
 $('sL').oninput=e=>{ST.L=e.target.value;preview()};$('sW').oninput=e=>{ST.W=e.target.value;preview()};$('sE').oninput=e=>{ST.e=e.target.value;preview()};$('sP').oninput=e=>{ST.pitch=parseFloat(e.target.value)||0;preview()};
@@ -612,8 +635,9 @@ $('siteGo').onclick=async()=>{const G=siteGeom();if(G.err){toast(G.err);return}
  const same=!!(S.site&&jobId&&S.src!=='sample');if(same){if(AS&&S.photo){try{AS.delete&&AS.delete(S.photo)}catch{}}S.photo=null}else if(!jobId||S.photo||S.src==='sample'||S.secs.length)newJob(true);$('jobName').value=keep;
  const T=p=>[ox+p[0]*ppm,oy+p[1]*ppm];
  S.src=null;S.aerial=false;S.site=site;S.mpp=1/ppm;S.marks=[];S.sp=[];hist.length=0;
+ if(ST.job==='gutter'){const R=gutRuns(G),gl=R.reduce((a,r)=>a+runLen(r),0),N=ST.dp??dpAuto(gl);S.secs=[{name:'House',pitch:+ST.pitch||0,shape:'flat',closed:true,pts:G.E.map(T)}];S.act=0;S.marks=[...R.map(r=>({t:'gutter',pts:r.map(T),done:true})),...dpSpots(R,N).map(p=>({t:'dp',p:T(p)}))];S.mt='gutter';S.waste=0;$('waste').value=0}else
  S.secs=[{name:'Main roof',pitch:+ST.pitch||0,shape:ST.shape,closed:true,pts:G.E.map(T)},...G.X.map((x,i)=>({name:G.X.length>1?'Extra roof '+(i+1):'Extra roof',pitch:x.pitch,shape:'skillion',closed:true,pts:x.P.map(T)}))];S.act=0;
- closeSite();loadSrc(URL.createObjectURL(blob),()=>{setMode('draw');toast('Roof built. Quote is below.')});
+ closeSite();const gm=site.job==='gutter';loadSrc(URL.createObjectURL(blob),()=>{setMode(gm?'mark':'draw');toast(gm?'Gutters and downpipes priced. Quote is below.':'Roof built. Quote is below.')});
  if(AS){try{const r=await AS.upload(blob);S.photo=r.id;queueSave()}catch{setSave('Plan not saved')}}
  if(!$('jobName').value)$('jobName').focus();setTimeout(()=>$('tot').scrollIntoView({block:'center'}),400)};
 addEventListener('resize',()=>{if(!$('site').hidden)preview()});
