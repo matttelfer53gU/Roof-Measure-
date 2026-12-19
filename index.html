@@ -94,6 +94,24 @@ button:disabled{opacity:.45}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+#site{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#site[hidden],#pm[hidden],#walkBox[hidden],#rectBox[hidden]{display:none}
+#site .sheet{gap:12px}
+.sgrp{display:grid;gap:6px}.sgrp>label,.sgrp>b{font-size:15px;font-weight:800}
+.seg2{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg2 button{border:0;border-radius:0;min-height:50px;justify-content:center;font-size:16px}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg3 button{border:0;border-radius:0;min-height:48px;justify-content:center}
+.lw{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}.lw input{width:100%;font-size:22px;font-weight:800;min-height:56px;text-align:center}
+.wall{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.wall span{font-weight:800;width:22px;text-align:right;color:var(--mut)}
+.wall input{width:100%;font-size:20px;font-weight:800;min-height:52px;text-align:center}
+.turn{width:176px;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}.turn button{border:0;border-radius:0;min-height:52px;padding:0 10px;font-size:15px}
+#sitePrev{width:100%;height:190px;background:#fff;border-radius:10px;display:block}
+#siteMsg{font-size:14px;font-weight:700}#siteMsg.bad{color:#c62828}
+#siteGo{min-height:60px;font-size:19px;justify-content:center}
+#pm{background:#101418;color:#fff;border-radius:12px;padding:12px;display:grid;gap:8px;text-align:center}
+#pmDeg{font-size:64px;font-weight:800;line-height:1}
+#pm .note{color:#c9d2da}
+.xr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px auto;gap:6px;align-items:center}.xr input{width:100%;text-align:center;font-weight:700}
 </style>
 </head>
 <body>
@@ -105,7 +123,7 @@ button:disabled{opacity:.45}
 <div id="cands" class="bar"></div>
 <div id="keyBox" hidden><label for="esriKey"><b>ArcGIS map key</b> (optional, you don't need one). It's kept on this phone only.</label><div class="srow"><input id="esriKey" type="password" autocomplete="off" placeholder="Paste key here"><button class="pri" id="saveKey">Save key</button></div></div>
 <p id="findTip" class="note" hidden>Switch to satellite view, zoom in until the scale bar reads 5 m or 10 m, take a screenshot, then come back and press Load photo.</p>
-<div class="bar"><label class="file">📷 Load photo<input type="file" id="file" accept="image/*"></label><button id="sample">Sample job</button><button id="keyBtn" hidden>⚙ Map key</button><span id="saveState" class="note"></span></div>
+<div class="bar"><button id="siteBtn" class="pri">📏 Measure on site</button><label class="file">📷 Load photo<input type="file" id="file" accept="image/*"></label><button id="sample">Sample job</button><button id="keyBtn" hidden>⚙ Map key</button><span id="saveState" class="note"></span></div>
 </header>
 <main>
 <div>
@@ -133,6 +151,20 @@ button:disabled{opacity:.45}
 <button class="pri" id="newJob">+ New job</button>
 <input id="jobSearch" type="search" placeholder="Search address" aria-label="Search jobs">
 <div id="jobList"></div></div></div>
+<div id="site" hidden role="dialog" aria-modal="true" aria-labelledby="siteH"><div class="sheet">
+<div class="sheethead"><h2 id="siteH">Measure on site</h2><button id="siteClose">Close</button></div>
+<p class="note" style="margin:0">Measure the outside walls with a tape or laser, type them in, and the roof, gutters and downpipes work themselves out. Metres (12.4) or mm (12400) both work.</p>
+<div class="seg2" role="group" aria-label="House shape"><button id="sRect" class="on">▭ Rectangle</button><button id="sWalk">⌐ Walk round</button></div>
+<div id="rectBox" class="sgrp"><b>Outside wall lengths</b><div class="lw"><input id="sL" inputmode="decimal" placeholder="Length" aria-label="Length"><b>×</b><input id="sW" inputmode="decimal" placeholder="Width" aria-label="Width"></div></div>
+<div id="walkBox" class="sgrp" hidden><b>Walk round with the house on your right</b><p class="note" style="margin:0">Outside corners are Right. Inside corners of an L are Left. Leave the last two walls blank and they're worked out for you.</p><div id="walls" class="sgrp"></div><button id="addWall">+ Another wall</button></div>
+<canvas id="sitePrev" aria-label="Plan preview"></canvas><div id="siteMsg"></div>
+<div class="sgrp"><label for="sE">Eaves overhang (mm, wall to gutter face)</label><div class="srow"><input id="sE" inputmode="numeric" value="450"><span class="chips" id="sEc"><button data-v="300">300</button><button data-v="450">450</button><button data-v="600">600</button></span></div></div>
+<div class="sgrp"><b>Roof shape</b><div class="seg3" id="sShape"><button data-v="hip" class="on">Hip</button><button data-v="gable">Gable</button><button data-v="skillion">Skillion</button></div></div>
+<div class="sgrp"><label for="sP">Pitch °</label><div class="srow"><input id="sP" inputmode="decimal" value="22.5"><button id="pmBtn" class="pri">📐 Measure</button></div><span class="chips" id="sPc"><button data-v="15">15°</button><button data-v="20">20°</button><button data-v="22.5">22.5°</button><button data-v="25">25°</button><button data-v="30">30°</button></span>
+<div id="pm" hidden><div id="pmDeg">–</div><div class="note">Line the phone's long edge up with the slope: lay it on the roof running up the slope, or hold it edge-on against the barge or a rafter. Keep it still.</div><div class="seg2"><button id="pmHold">Hold</button><button id="pmUse" class="pri">Use this</button></div></div></div>
+<div class="sgrp"><b>Extra roofs (patio, alfresco, carport)</b><div id="xrs" class="sgrp"></div><button id="addXr">+ Extra roof</button></div>
+<button id="siteGo" class="pri">Build roof and quote</button>
+</div></div>
 <nav id="dock">
 <div id="scaleBox"><label for="scaleLen">Real length between the two yellow points, in mm. Google Maps bar showing 5 m = 5000.</label>
 <div class="chips" id="scaleChips"><button data-mm="5000">5 m</button><button data-mm="10000">10 m</button><button data-mm="20000">20 m</button><button data-mm="50000">50 m</button></div>
@@ -168,7 +200,7 @@ const slopeF=k=>{const a=pitchNow()*Math.PI/180;return k==='rake'?1/Math.cos(a):
 const lineLen=m=>{let L=0;for(let i=1;i<m.pts.length;i++)L+=dist(m.pts[i-1],m.pts[i]);return L*(S.mpp||0)*slopeF(TY[m.t].slope)};
 const codeOf=t=>{const c=S.codes[t.id];return t.codes.find(x=>x[0]===c)||t.codes[0]};
 const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap');
-const blank=()=>({src:null,photo:null,mpp:null,secs:[],act:0,mode:'scale',sp:[],marks:[],mt:'gutter',codes:{},ovr:{},waste:10,areas:[]});
+const blank=()=>({site:null,src:null,photo:null,mpp:null,secs:[],act:0,mode:'scale',sp:[],marks:[],mt:'gutter',codes:{},ovr:{},waste:10,areas:[]});
 let img=new Image(),S=blank(),V={s:1,tx:0,ty:0};
 const hist=[];
 const save=()=>{hist.push(JSON.stringify({secs:S.secs,act:S.act,marks:S.marks}));if(hist.length>100)hist.shift()};
@@ -402,13 +434,13 @@ $('copy').onclick=async()=>{const Q=S.Q||[];if(!Q.length){toast('Nothing to quot
  const nm=$('jobName').value.trim(),sub=Q.reduce((a,x)=>a+x.tot,0);
  const L=Q.map(x=>`${x.c[0]?x.c[0]+' ':''}${x.c[1]}: ${x.unit?fmt(x.q)+' '+x.unit:x.q}${x.c[2]?` @ $${fmt(x.c[2],2)} = $${fmt(x.tot,2)}`:''}`);
  const roof=S.secs.filter(s=>s.closed).map(s=>{const pa=area(s.pts)*S.mpp**2;return `${s.name} (${(SHAPES.find(o=>o[0]===(s.shape||'hip'))||[])[1]}, ${s.pitch}°): ${fmt(pa/Math.cos(s.pitch*Math.PI/180))} m² roof`});
- const txt=[`Quote${nm?': '+nm:''}`,...roof,'',...L,'',`Subtotal ex GST: $${fmt(sub,2)}`,`GST: $${fmt(sub*0.1,2)}`,`Total inc GST: $${fmt(sub*1.1,2)}`,'','Measured from aerial imagery. Quantities include '+(+S.waste||0)+'% waste. Subject to site inspection.'].join('\n');
+ const txt=[`Quote${nm?': '+nm:''}`,...roof,'',...L,'',`Subtotal ex GST: $${fmt(sub,2)}`,`GST: $${fmt(sub*0.1,2)}`,`Total inc GST: $${fmt(sub*1.1,2)}`,'',(S.site?'Measured on site. ':'Measured from aerial imagery. ')+'Quantities include '+(+S.waste||0)+'% waste. Subject to site inspection.'].join('\n');
  try{await navigator.clipboard.writeText(txt);toast('Quote copied')}catch{toast('Copy was blocked')}};
 // ---------- saved jobs (private to the signed-in viewer)
 let DB=null,AS=null,UID=null,jobId=null,saveT=null,saving=false,again=false,jobRows=[],delArm=null;
 const setSave=t=>{$('saveState').textContent=t};
 const jobsCol=()=>DB.collection('data/users/'+UID);
-const payload=()=>({name:$('jobName').value.trim(),updated:Date.now(),photo:S.photo||null,sample:S.src==='sample',mpp:S.mpp,secs:S.secs,act:S.act,marks:S.marks,codes:S.codes,ovr:S.ovr,waste:S.waste,areas:S.areas,mt:S.mt,aerial:!!S.aerial,area:S.T?.tt||0,total:(S.Q||[]).reduce((a,x)=>a+x.tot,0)});
+const payload=()=>({name:$('jobName').value.trim(),updated:Date.now(),photo:S.photo||null,sample:S.src==='sample',mpp:S.mpp,secs:S.secs,act:S.act,marks:S.marks,codes:S.codes,ovr:S.ovr,waste:S.waste,areas:S.areas,mt:S.mt,aerial:!!S.aerial,site:S.site||null,area:S.T?.tt||0,total:(S.Q||[]).reduce((a,x)=>a+x.tot,0)});
 function queueSave(){if(!DB||!UID||!jobId)return;clearTimeout(saveT);saveT=setTimeout(doSave,1200)}
 async function doSave(){if(saving){again=true;return}const p=payload();if(!p.name&&!p.photo&&!p.secs.length)return;saving=true;setSave('Saving…');
  try{await jobsCol().doc(jobId).set(p);setSave(IN_CLAUDE?'Saved':'Saved on this phone')}catch(e){setSave(e&&e.code==='quota_exceeded'?'Storage full: delete old jobs':'Not saved, will retry');if(!e||e.code!=='quota_exceeded'&&e.code!=='invalid_argument')setTimeout(queueSave,4000)}
@@ -416,7 +448,7 @@ async function doSave(){if(saving){again=true;return}const p=payload();if(!p.nam
 function newJob(keepPhoto){if(saveT){clearTimeout(saveT);doSave()}jobId='j'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  S={...blank(),mt:S.mt,codes:S.codes};$('jobName').value='';hist.length=0;if(!keepPhoto){img=new Image();fit();setMode('scale')}setSave(DB&&UID?'New job':'Saving isn\'t available here');snap()}
 function openJob(id){const r=jobRows.find(x=>x.id===id);if(!r)return;const d=r.data;if(saveT){clearTimeout(saveT);doSave()}
- jobId=id;S={...blank(),...JSON.parse(JSON.stringify({mpp:d.mpp??null,secs:d.secs||[],act:d.act||0,marks:d.marks||[],codes:d.codes||{},ovr:d.ovr||{},waste:d.waste??10,areas:d.areas||[],mt:d.mt||'gutter',aerial:!!d.aerial})),photo:d.photo||null,src:d.sample?'sample':null,mode:'draw'};
+ jobId=id;S={...blank(),...JSON.parse(JSON.stringify({mpp:d.mpp??null,secs:d.secs||[],act:d.act||0,marks:d.marks||[],codes:d.codes||{},ovr:d.ovr||{},waste:d.waste??10,areas:d.areas||[],mt:d.mt||'gutter',aerial:!!d.aerial,site:d.site||null})),photo:d.photo||null,src:d.sample?'sample':null,mode:'draw'};
  $('jobName').value=d.name||'';$('waste').value=S.waste;hist.length=0;closeJobs();setSave('Opened');
  photoSrc(d).then(src=>{if(src)loadSrc(src,()=>setMode(S.mpp?'draw':'scale'));else{img=new Image();setMode('scale')}})}
 async function photoSrc(d){if(d.sample||d.src==='sample')return SAMPLE;if(!d.photo)return null;if(IN_CLAUDE)return '/_blob/'+d.photo;try{const b=await op('photos','readonly',s=>s.get(d.photo));return b?URL.createObjectURL(b):null}catch{return null}}
@@ -497,6 +529,94 @@ function snap(){window.claude?.hot?.snapshot?.(()=>({jobId,name:$('jobName').val
 function start(d){
  if(d&&(d.src==='sample'||d.photo)){jobId=d.jobId||null;S={...blank(),...d,mode:'draw',sp:[]};$('jobName').value=d.name||'';$('waste').value=S.waste;photoSrc(d).then(s=>s&&loadSrc(s));if(d.src==='sample'&&!jobId)setSave('Sample job, not saved')}
  else $('sample').click()}
+// ---------- measure on site: wall lengths in, roof outline out
+const SITE0=()=>({mode:'rect',L:'',W:'',walls:[['','R'],['','R'],['','R'],['','R']],e:450,shape:'hip',pitch:22.5,xr:[]});
+let ST=SITE0();
+const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.]/g,''));return n>0?(n>100?n/1000:n):null};
+function wallPoly(){
+ if(ST.mode==='rect'){const L=num(ST.L),W=num(ST.W);if(!L||!W)return{err:'Type the length and width.'};return{P:[[0,0],[L,0],[L,W],[0,W]]}}
+ const w=ST.walls,n=w.length;if(n<4)return{err:'Needs at least 4 walls.'};
+ const D=[[1,0],[0,1],[-1,0],[0,-1]];let h=0,c=[0,0];const P=[[0,0]];
+ const lens=w.map(x=>num(x[0])),blank2=lens[n-1]==null&&lens[n-2]==null;
+ const known=blank2?n-2:n;
+ for(let i=0;i<known;i++){if(lens[i]==null)return{err:`Wall ${i+1} needs a length.`};c=[c[0]+D[h][0]*lens[i],c[1]+D[h][1]*lens[i]];P.push(c);h=(h+(w[i][1]==='R'?1:3))%4}
+ let gap=0,auto=null;
+ if(blank2){const d1=D[h],h2=(h+(w[n-2][1]==='R'?1:3))%4,d2=D[h2];const a=-(c[0]*d1[0]+c[1]*d1[1]),b=-(c[0]*d2[0]+c[1]*d2[1]);
+  if(a<=0.05||b<=0.05||Math.abs(d1[0]*d2[0]+d1[1]*d2[1])>0.5)return{err:'Those walls don\'t close up. Check the Left/Right turns.'};
+  c=[c[0]+d1[0]*a,c[1]+d1[1]*a];P.push(c);auto=[a,b]}
+ else{gap=Math.hypot(c[0],c[1]);P.pop()}
+ // drop straight-through points
+ const Q=P.filter((p,i)=>{const a=P[(i+P.length-1)%P.length],b=P[(i+1)%P.length];return Math.abs((p[0]-a[0])*(b[1]-p[1])-(p[1]-a[1])*(b[0]-p[0]))>1e-6});
+ if(Q.length<3)return{err:'Check the turns.'};
+ return{P:Q,gap,auto}}
+function offsetPoly(P,e){const n=P.length;let sa=0;for(let i=0;i<n;i++){const[a,b]=P[i],[c,d]=P[(i+1)%n];sa+=a*d-c*b}const sg=sa>0?1:-1;
+ const L=P.map((p,i)=>{const q=P[(i+1)%n],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy),u=[dx/l,dy/l],nn=[u[1]*sg,-u[0]*sg];return{p:[p[0]+nn[0]*e,p[1]+nn[1]*e],u}});
+ return L.map((b,i)=>{const a=L[(i+n-1)%n],den=a.u[0]*b.u[1]-a.u[1]*b.u[0];if(Math.abs(den)<1e-9)return b.p;const t=((b.p[0]-a.p[0])*b.u[1]-(b.p[1]-a.p[1])*b.u[0])/den;return[a.p[0]+a.u[0]*t,a.p[1]+a.u[1]*t]})}
+function siteGeom(){const r=wallPoly();if(r.err)return r;const e=Math.max(0,parseFloat(ST.e)||0)/1000;
+ const E=offsetPoly(r.P,e);const X=[];let x0=Math.max(...E.map(p=>p[0]))+2,y=Math.min(...E.map(p=>p[1]));
+ for(const x of ST.xr){const L=num(x.L),W=num(x.W);if(!L||!W)continue;X.push({name:x.name||'Extra roof',pitch:parseFloat(x.p)||5,P:[[x0,y],[x0+L,y],[x0+L,y+W],[x0,y+W]]});y+=W+1.5}
+ return{...r,E,X,e}}
+function drawPlan(g,G,ppm,ox,oy,W,H,labels){
+ const T=p=>[ox+p[0]*ppm,oy+p[1]*ppm];g.fillStyle='#fff';g.fillRect(0,0,W,H);
+ g.strokeStyle='#e6eaee';g.lineWidth=1;for(let x=ox%ppm;x<W;x+=ppm){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=oy%ppm;y<H;y+=ppm){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+ const poly=(P,fill,stroke,dash,lw)=>{g.beginPath();P.map(T).forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();if(fill){g.fillStyle=fill;g.fill()}g.setLineDash(dash||[]);g.strokeStyle=stroke;g.lineWidth=lw;g.stroke();g.setLineDash([])};
+ poly(G.E,'#f6d7bf','#b0562b',null,2);poly(G.P,null,'#33414d',[6,5],2);G.X.forEach(x=>poly(x.P,'#dfe7ee','#5b6670',null,2));
+ if(labels){g.font=`700 ${Math.max(11,Math.round(ppm*0.45))}px system-ui,sans-serif`;g.fillStyle='#33414d';g.textAlign='center';g.textBaseline='middle';
+  G.P.forEach((p,i)=>{const q=G.P[(i+1)%G.P.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l*ppm<40)return;const m=T([(p[0]+q[0])/2,(p[1]+q[1])/2]);g.fillText((l*1000).toLocaleString('en-AU',{maximumFractionDigits:0}),m[0],m[1])})}}
+function bbox(G){const A=[...G.E,...G.X.flatMap(x=>x.P)];return[Math.min(...A.map(p=>p[0])),Math.min(...A.map(p=>p[1])),Math.max(...A.map(p=>p[0])),Math.max(...A.map(p=>p[1]))]}
+function preview(){const c=$('sitePrev'),r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);
+ const G=siteGeom(),m=$('siteMsg');g.fillStyle='#fff';g.fillRect(0,0,r.width,r.height);
+ if(G.err){m.textContent=G.err;m.className='bad';$('siteGo').disabled=true;return}
+ const[x0,y0,x1,y1]=bbox(G),ppm=Math.min((r.width-20)/(x1-x0),(r.height-20)/(y1-y0));drawPlan(g,G,ppm,10-x0*ppm+((r.width-20)-(x1-x0)*ppm)/2,10-y0*ppm+((r.height-20)-(y1-y0)*ppm)/2,r.width,r.height,false);
+ const pa=area(G.E),pi=+ST.pitch||0,ta=pa/Math.cos(pi*Math.PI/180);let per=0;for(let i=0;i<G.E.length;i++)per+=dist(G.E[i],G.E[(i+1)%G.E.length]);
+ let t=`Roof ${fmt(ta)} m² at ${pi}° · ${fmt(pa)} m² plan · eaves ${fmt(per)} m`;
+ if(G.auto)t+=` · last walls ${mm(G.auto[0])} and ${mm(G.auto[1])}`;
+ if(G.gap>0.3){t=`Walls miss by ${mm(G.gap)}. Check a length or a turn. `+t;m.className='bad'}else m.className='';
+ m.textContent=t;$('siteGo').disabled=false}
+function wallsUI(){$('walls').innerHTML=ST.walls.map((w,i)=>`<div class="wall"><span>${i+1}</span><input data-w="${i}" inputmode="decimal" value="${esc(w[0])}" placeholder="${i>=ST.walls.length-2?'auto':'length'}" aria-label="Wall ${i+1} length"><div class="turn" aria-label="Turn after wall ${i+1}">${i<ST.walls.length-1?`<button data-t="${i}" data-v="R" class="${w[1]==='R'?'on':''}">Right ↱</button><button data-t="${i}" data-v="L" class="${w[1]==='L'?'on':''}">Left ↰</button>`:'<button disabled>back to start</button><button data-rm="1" aria-label="Remove last wall">✕</button>'}</div></div>`).join('')}
+function xrUI(){$('xrs').innerHTML=ST.xr.map((x,i)=>`<div class="xr"><input data-x="${i}" data-k="L" inputmode="decimal" value="${esc(x.L)}" placeholder="Length" aria-label="Extra roof ${i+1} length"><input data-x="${i}" data-k="W" inputmode="decimal" value="${esc(x.W)}" placeholder="Width" aria-label="Extra roof ${i+1} width"><input data-x="${i}" data-k="p" inputmode="decimal" value="${esc(x.p)}" aria-label="Extra roof ${i+1} pitch degrees"><button data-xd="${i}" aria-label="Remove extra roof ${i+1}">✕</button></div>`).join('')+(ST.xr.length?'<p class="note" style="margin:0">Length × width × pitch °. Drawn as a skillion.</p>':'')}
+function siteUI(){$('sRect').classList.toggle('on',ST.mode==='rect');$('sWalk').classList.toggle('on',ST.mode==='walk');$('rectBox').hidden=ST.mode!=='rect';$('walkBox').hidden=ST.mode!=='walk';
+ $('sL').value=ST.L;$('sW').value=ST.W;$('sE').value=ST.e;$('sP').value=ST.pitch;document.querySelectorAll('#sShape button').forEach(b=>b.classList.toggle('on',b.dataset.v===ST.shape));wallsUI();xrUI();preview()}
+function openSite(){ST=S.site?JSON.parse(JSON.stringify(S.site)):SITE0();$('site').hidden=false;siteUI();(ST.mode==='rect'?$('sL'):$('siteClose')).focus()}
+function closeSite(){pmStop();$('site').hidden=true;$('siteBtn').focus()}
+$('siteBtn').onclick=openSite;$('siteClose').onclick=closeSite;$('site').addEventListener('click',e=>{if(e.target.id==='site')closeSite()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('site').hidden)closeSite()});
+$('sRect').onclick=()=>{ST.mode='rect';siteUI()};$('sWalk').onclick=()=>{ST.mode='walk';if(num(ST.L)&&num(ST.W)&&!ST.walls.some(w=>num(w[0]))){ST.walls[0][0]=ST.L;ST.walls[1][0]=ST.W}siteUI()};
+$('sL').oninput=e=>{ST.L=e.target.value;preview()};$('sW').oninput=e=>{ST.W=e.target.value;preview()};$('sE').oninput=e=>{ST.e=e.target.value;preview()};$('sP').oninput=e=>{ST.pitch=parseFloat(e.target.value)||0;preview()};
+$('sEc').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.e=b.dataset.v;$('sE').value=ST.e;preview()};
+$('sPc').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.pitch=+b.dataset.v;$('sP').value=ST.pitch;preview()};
+$('sShape').onclick=e=>{const b=e.target.closest('button');if(!b)return;ST.shape=b.dataset.v;siteUI()};
+$('walls').addEventListener('input',e=>{const i=e.target.dataset.w;if(i!==undefined){ST.walls[+i][0]=e.target.value;preview()}});
+$('walls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t!==undefined){ST.walls[+b.dataset.t][1]=b.dataset.v;wallsUI();preview()}else if(b.dataset.rm&&ST.walls.length>4){ST.walls.pop();wallsUI();preview()}});
+$('addWall').onclick=()=>{ST.walls.push(['','R']);wallsUI();preview();$('walls').querySelector(`[data-w="${ST.walls.length-3}"]`)?.focus()};
+$('addXr').onclick=()=>{ST.xr.push({L:'',W:'',p:5});xrUI();preview();$('xrs').querySelector(`[data-x="${ST.xr.length-1}"]`)?.focus()};
+$('xrs').addEventListener('input',e=>{const i=e.target.dataset.x;if(i!==undefined){ST.xr[+i][e.target.dataset.k]=e.target.value;preview()}});
+$('xrs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.xd!==undefined){ST.xr.splice(+b.dataset.xd,1);xrUI();preview()}});
+// pitch meter: angle of the phone's long edge from level
+let pmOn=false,pmHeld=false,pmVal=null,pmF=null;
+function pmRead(e){if(pmHeld)return;const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const g=Math.hypot(a.x,a.y,a.z);if(g<5)return;const v=Math.asin(Math.min(1,Math.abs(a.y)/g))*180/Math.PI;pmF=pmF==null?v:pmF*0.85+v*0.15;pmVal=Math.round(pmF*2)/2;$('pmDeg').textContent=pmVal.toFixed(1)+'°'}
+function pmStop(){if(pmOn){removeEventListener('devicemotion',pmRead);pmOn=false}$('pm').hidden=true}
+$('pmBtn').onclick=async()=>{if(!$('pm').hidden){pmStop();return}
+ try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted'){toast('Motion access was blocked. Allow it in Safari settings.');return}}}catch{toast('Motion access was blocked');return}
+ if(!window.DeviceMotionEvent){toast('This phone has no tilt sensor here');return}
+ pmHeld=false;pmF=null;pmVal=null;$('pmDeg').textContent='–';$('pmHold').textContent='Hold';$('pm').hidden=false;addEventListener('devicemotion',pmRead);pmOn=true;
+ setTimeout(()=>{if(pmOn&&pmVal==null)$('pmDeg').textContent='No reading';},2500)};
+$('pmHold').onclick=()=>{pmHeld=!pmHeld;$('pmHold').textContent=pmHeld?'Release':'Hold'};
+$('pmUse').onclick=()=>{if(pmVal==null){toast('No reading yet');return}ST.pitch=pmVal;$('sP').value=pmVal;pmStop();preview();toast('Pitch set to '+pmVal+'°')};
+$('siteGo').onclick=async()=>{const G=siteGeom();if(G.err){toast(G.err);return}
+ const[x0,y0,x1,y1]=bbox(G),M=2,ppm=Math.max(20,Math.min(80,1600/Math.max(x1-x0+2*M,y1-y0+2*M))),W=Math.round((x1-x0+2*M)*ppm),H=Math.round((y1-y0+2*M)*ppm),ox=(M-x0)*ppm,oy=(M-y0)*ppm;
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');drawPlan(g,G,ppm,ox,oy,W,H,true);
+ g.font='600 14px system-ui,sans-serif';g.fillStyle='#5b6670';g.textAlign='left';g.textBaseline='alphabetic';g.fillText('Site measure · dashed = walls · orange = roof to gutter line · grid 1 m',8,H-8);
+ const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+ const keep=$('jobName').value,site=JSON.parse(JSON.stringify(ST));
+ const same=!!(S.site&&jobId&&S.src!=='sample');if(same){if(AS&&S.photo){try{AS.delete&&AS.delete(S.photo)}catch{}}S.photo=null}else if(!jobId||S.photo||S.src==='sample'||S.secs.length)newJob(true);$('jobName').value=keep;
+ const T=p=>[ox+p[0]*ppm,oy+p[1]*ppm];
+ S.src=null;S.aerial=false;S.site=site;S.mpp=1/ppm;S.marks=[];S.sp=[];hist.length=0;
+ S.secs=[{name:'Main roof',pitch:+ST.pitch||0,shape:ST.shape,closed:true,pts:G.E.map(T)},...G.X.map((x,i)=>({name:G.X.length>1?'Extra roof '+(i+1):'Extra roof',pitch:x.pitch,shape:'skillion',closed:true,pts:x.P.map(T)}))];S.act=0;
+ closeSite();loadSrc(URL.createObjectURL(blob),()=>{setMode('draw');toast('Roof built. Quote is below.')});
+ if(AS){try{const r=await AS.upload(blob);S.photo=r.id;queueSave()}catch{setSave('Plan not saved')}}
+ if(!$('jobName').value)$('jobName').focus();setTimeout(()=>$('tot').scrollIntoView({block:'center'}),400)};
+addEventListener('resize',()=>{if(!$('site').hidden)preview()});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
