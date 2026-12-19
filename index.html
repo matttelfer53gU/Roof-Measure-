@@ -184,17 +184,17 @@ const SAMPLE_SECS=[{name:'Main roof',pitch:22.5,closed:true,pts:[[118.3,144.4],[
 const $=i=>document.getElementById(i);
 // Line items. Codes and rates come from the ServiceM8 price list (ex GST).
 const TYPES=[
- {id:'gutter',name:'Gutter',kind:'line',slope:'flat',col:'#3fa9f5',codes:[['GUT-014','Slotted Gutter',123.5],['GUT-015','Slotted Gutter (Match Existing)',115.5],['GUT-013','Slotted Fascia Gutter',137.5],['GUT-001','Box Gutter',326]]},
- {id:'dp',name:'Downpipe',kind:'count',col:'#ff7a00',codes:[['DP-001','Downpipe 100 x 75',695],['DP-002','Downpipe 100 x 75 (First Floor)',741],['DP-005','Downpipe 95 x 45',807],['DP-003','Downpipe 70mm Round',779],['DP-009','PVC Downpipes',518]]},
- {id:'flue',name:'Flue',kind:'count',col:'#ff4fa3',codes:[['PEN-006','Roof Flue (Tile)',289],['PEN-005','Roof Flue (Metal)',354]]},
- {id:'apron',name:'Apron flashing',kind:'line',slope:'flat',col:'#7ed957',codes:[['FLS-001','Apron Flashing',182.5],['FLS-002','Apron/Pressure Flashing',238]]},
- {id:'barge',name:'Barge flashing',kind:'line',slope:'rake',col:'#b388ff',codes:[['FLS-003','Barge Flashing',115.5]]},
+ {id:'gutter',name:'Gutter',kind:'line',slope:'flat',col:'#3fa9f5',codes:[['GUT-014','Slotted Gutter',93.5],['GUT-015','Slotted Gutter (Match Existing)',87.5],['GUT-013','Slotted Fascia Gutter',104],['GUT-001','Box Gutter',247]]},
+ {id:'dp',name:'Downpipe',kind:'count',col:'#ff7a00',codes:[['DP-001','Downpipe 100 x 75',526],['DP-002','Downpipe 100 x 75 (First Floor)',561],['DP-005','Downpipe 95 x 45',611],['DP-003','Downpipe 70mm Round',589],['DP-009','PVC Downpipes',392]]},
+ {id:'flue',name:'Flue',kind:'count',col:'#ff4fa3',codes:[['PEN-006','Roof Flue (Tile)',219],['PEN-005','Roof Flue (Metal)',268]]},
+ {id:'apron',name:'Apron flashing',kind:'line',slope:'flat',col:'#7ed957',codes:[['FLS-001','Apron Flashing',138],['FLS-002','Apron/Pressure Flashing',180]]},
+ {id:'barge',name:'Barge flashing',kind:'line',slope:'rake',col:'#b388ff',codes:[['FLS-003','Barge Flashing',87.5]]},
  {id:'drypan',name:'Dry pan',kind:'count',col:'#ffffff',codes:[['','No ServiceM8 item yet',0]]},
- {id:'ridge',name:'Ridge',kind:'line',slope:'flat',col:'#ff3b3b',codes:[['TIL-012','Ridge Capping Tile',159]]},
- {id:'hip',name:'Hip',kind:'line',slope:'hip',col:'#ffd84a',codes:[['TIL-004','Hip Capping Tile',159]]},
- {id:'valley',name:'Valley',kind:'line',slope:'hip',col:'#00e5c0',codes:[['FLS-011','Valley Trays',201],['TIL-018','Valley Tray Install (Tile Roof)',201]]}];
+ {id:'ridge',name:'Ridge',kind:'line',slope:'flat',col:'#ff3b3b',codes:[['TIL-012','Ridge Capping Tile',120]]},
+ {id:'hip',name:'Hip',kind:'line',slope:'hip',col:'#ffd84a',codes:[['TIL-004','Hip Capping Tile',120]]},
+ {id:'valley',name:'Valley',kind:'line',slope:'hip',col:'#00e5c0',codes:[['FLS-011','Valley Trays',152],['TIL-018','Valley Tray Install (Tile Roof)',152]]}];
 const TY=Object.fromEntries(TYPES.map(t=>[t.id,t]));
-const M2=[['TIL-003','Foil Sarking',43],['TIL-016','Sarking Install',47.5],['TIL-014','Roof Tile Supply & Install (Clay)',358],['TIL-015','Roof Tile Supply & Install (Concrete)',294],['TIL-002','Broken Tile Replacement',555],['STL-004','Colorbond Corrugated',238],['STL-005','Colorbond Klip-Lok',203],['STL-006','Colorbond Trimdek',159],['STL-010','Zincalume Sheeting',136],['STL-009','Colorbond Ultra Upgrade',30],['STL-001','Anticon Blanket',78.5],['STL-008','Polycarbonate Sheeting',196],['STL-007','Polycarbonate Premium Sheeting',196],['PNT-003','Primer/Sealer',63.5],['PNT-005','Roof Paint (Standard)',84],['PNT-004','Roof Paint (Premium)',114],['INS-001','R3.5 Glasswool Batts',60],['INS-002','R4.0 Glasswool Batts',69.5],['INS-003','R5.0 Glasswool Batts',78.5],['EXT-006','Asbestos Removal (Licensed)',432]];
+const M2=[['TIL-003','Foil Sarking',32.5],['TIL-016','Sarking Install',36],['TIL-014','Roof Tile Supply & Install (Clay)',271],['TIL-015','Roof Tile Supply & Install (Concrete)',222],['TIL-002','Broken Tile Replacement',420],['STL-004','Colorbond Corrugated',180],['STL-005','Colorbond Klip-Lok',153.5],['STL-006','Colorbond Trimdek',120.5],['STL-010','Zincalume Sheeting',103],['STL-009','Colorbond Ultra Upgrade',23],['STL-001','Anticon Blanket',59.5],['STL-008','Polycarbonate Sheeting',148.5],['STL-007','Polycarbonate Premium Sheeting',148.5],['PNT-003','Primer/Sealer',48],['PNT-005','Roof Paint (Standard)',63.5],['PNT-004','Roof Paint (Premium)',86],['INS-001','R3.5 Glasswool Batts',45.5],['INS-002','R4.0 Glasswool Batts',52.5],['INS-003','R5.0 Glasswool Batts',59.5],['EXT-006','Asbestos Removal (Licensed)',327]];
 const M2C=Object.fromEntries(M2.map(x=>[x[0],x]));
 const SHAPES=[['hip','Hip'],['gable','Gable'],['skillion','Skillion'],['flat','Flat / none']];
 const pitchNow=()=>S.secs[0]?.pitch??22.5;
